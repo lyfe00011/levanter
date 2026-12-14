@@ -51,11 +51,11 @@ bot(
 		const metadata = await message.getChannelMetadata(channelId)
 		if (!metadata) return await message.send(lang.plugins.react.metadata_failed)
 		const { id, thread_metadata } = metadata
-		const name = thread_metadata?.name?.text
-		const subscribers = thread_metadata?.subscribers_count
-		const verification = thread_metadata?.verification
-		const creation_time = thread_metadata?.creation_time
-		const description = thread_metadata?.description?.text
+		const name = metadata.name || thread_metadata?.name?.text
+		const subscribers = metadata.subscribers ?? thread_metadata?.subscribers_count
+		const verification = metadata.verification ?? thread_metadata?.verification
+		const creation_time = metadata.creation_time ?? thread_metadata?.creation_time
+		const description = metadata.description ?? thread_metadata?.description?.text
 
 		let msg = `${lang.plugins.react.name} ${name}\n`
 		msg += `${lang.plugins.react.jid} ${id}\n`
@@ -66,4 +66,4 @@ bot(
 		if (description) msg += `${lang.plugins.react.description} ${description}`
 		return await message.send(msg)
 	}
-)
+)
