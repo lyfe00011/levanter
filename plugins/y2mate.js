@@ -1,4 +1,4 @@
-const { y2mate, bot, yts, generateList, lang } = require('../lib/')
+const { y2mate, bot, yts, song, video, addAudioMetaData, generateList, lang } = require('../lib/')
 const ytIdRegex =
   /(?:http(?:s|):\/\/|)(?:(?:www\.|)youtube(?:\-nocookie|)\.com\/(?:watch\?.*(?:|\&)v=|embed|shorts\/|v\/)|youtu\.be\/)([-_0-9A-Za-z]{11})/
 
@@ -14,9 +14,16 @@ bot(
 
     if (match.startsWith('y2mate;')) {
       const [_, q, id] = match.split(';')
-      const url = await y2mate.dl(id, 'video', q)
-      if (!url) return await message.send(lang.plugins.y2mate.no_video, { quoted: message.data })
-      return await message.sendFromUrl(url, { quoted: message.data })
+      let url
+      try {
+        url = await y2mate.dl(id, 'video', q)
+      } catch {}
+      if (url) return await message.sendFromUrl(url, { quoted: message.data })
+
+      const quality = (q || '').match(/(1080p|720p|480p|360p|240p|144p)/i)?.[1]
+      const buffer = await video(id, message.id, quality ? { videoQuality: quality } : {})
+      if (!buffer) return await message.send(lang.plugins.y2mate.no_video, { quoted: message.data })
+      return await message.send(buffer, { quoted: message.data, fileName: `${id}.mp4` }, 'video')
     }
 
     if (!ytIdRegex.test(match)) {
@@ -24,33 +31,43 @@ bot(
     }
 
     const vid = ytIdRegex.exec(match)
-    const { title, video, thumbnail, time } = await y2mate.get(vid[1])
+    let info
+    try {
+      info = await y2mate.get(vid[1])
+    } catch {}
     const buttons = []
 
-    for (const q in video) {
-      buttons.push({
-        text: `${q}`,
-        id: `ytv y2mate;${q};${vid[1]}`,
-      })
+    if (info?.video) {
+      for (const q in info.video) {
+        buttons.push({
+          text: `${q}`,
+          id: `ytv y2mate;${q};${vid[1]}`,
+        })
+      }
     }
 
     if (!buttons.length) {
-      return await message.send(lang.plugins.y2mate.no_video, { quoted: message.quoted })
+      const buffer = await video(vid[1], message.id, {})
+      if (!buffer) return await message.send(lang.plugins.y2mate.no_video, { quoted: message.data })
+      return await message.send(buffer, { quoted: message.data, fileName: `${vid[1]}.mp4` }, 'video')
     }
 
     const list = generateList(
       buttons,
-      `${title} (${time})\n`,
+      `${info.title} (${info.time})\n`,
       message.jid,
       message.participant,
       message.id
     )
 
     if (list.type === 'text') {
-      return await message.sendFromUrl(thumbnail, {
-        caption: '```' + list.message + '```',
-        buffer: false,
-      })
+      if (info.thumbnail) {
+        return await message.sendFromUrl(info.thumbnail, {
+          caption: '```' + list.message + '```',
+          buffer: false,
+        })
+      }
+      return await message.send('```' + list.message + '```', { quoted: message.data })
     }
 
     return await message.send(list.message, {}, list.type)
@@ -72,22 +89,37 @@ bot(
 
     if (vid) {
       id = vid[1]
-      const info = await y2mate.get(id)
-      if (!info) return await message.send(lang.plugins.y2mate.no_audio, { quoted: message.data })
-      title = info.title
-      thumbUrl = info.thumbnail
     } else {
-      const [video] = await yts(match, false, null, message.id)
-      if (!video) return await message.send(lang.plugins.y2mate.no_audio, { quoted: message.data })
-      id = video.id
-      title = video.title
-      thumbUrl = video.thumbnail?.url
+      const [res] = await yts(match, false, null, message.id)
+      if (!res) return await message.send(lang.plugins.y2mate.no_audio, { quoted: message.data })
+      id = res.id
+      title = res.title
+      thumbUrl = res.thumbnail?.url || res.thumbnail
     }
+
+    const ytUrl = id.startsWith('http') ? id : `https://www.youtube.com/watch?v=${id}`
+    try {
+      const { buffer, title: ytTitle, author, thumbnail } = await song(ytUrl, message.id)
+      if (buffer) {
+        const finalTitle = ytTitle || title || id
+        const meta = await addAudioMetaData(
+          buffer,
+          finalTitle,
+          author || '',
+          '',
+          thumbnail?.url || thumbnail || thumbUrl
+        )
+        return await message.send(
+          meta,
+          { quoted: message.data, mimetype: 'audio/mpeg', fileName: `${finalTitle}.mp3` },
+          'audio'
+        )
+      }
+    } catch {}
 
     const url = await y2mate.dl(id, 'audio')
     if (!url) return await message.send(lang.plugins.y2mate.no_audio, { quoted: message.data })
 
     return await message.sendFromUrl(url, { quoted: message.data, mimetype: 'audio/mpeg' })
-
   }
 )
