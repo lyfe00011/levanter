@@ -92,12 +92,12 @@ Body:
 
 | Field | Required | Notes |
 |-------|----------|-------|
-| `to` | ✅ | phone number (`919876543210`) or full jid (`...@g.us` for a group) |
+| `to` | ✅ | phone number (`918091292835`) or full jid (`...@g.us` for a group) |
 | `type` | ✅ | `text` \| `image` \| `video` \| `audio` \| `document` |
 | `text` | for `text` | body, or caption for media |
 | `url` | for media | **public http(s) URL** of the media |
 | `session` | – | defaults to `"0"` |
-| `fileName` | – | document/file name |
+| `fileName` | – | document/file name tasin|
 | `mimetype` | – | override mimetype |
 | `ptt` | – | `true` sends audio as a voice note |
 | `quoted` | – | a received message `id` to reply/quote |
@@ -117,7 +117,7 @@ curl -X POST https://bot.example.com/api/send \
 curl -X POST https://bot.example.com/api/send \
  -H "x-api-key: your-secret-key" \
  -H "Content-Type: application/json" \
- -d '{"to":"919876543210","type":"image","url":"https://picsum.photos/600","text":"nice pic"}'
+ -d '{"to":"91809129235","type":"image","url":"https://picsum.photos/600","text":"nice pic"}'
 ```
 
 **Reply to a received message:**
@@ -126,7 +126,7 @@ curl -X POST https://bot.example.com/api/send \
 curl -X POST https://bot.example.com/api/send \
  -H "x-api-key: your-secret-key" \
  -H "Content-Type: application/json" \
- -d '{"to":"919876543210","type":"text","text":"got it","quoted":"<msgId-from-webhook>"}'
+ -d '{"to":"91809129235","type":"text","text":"got it","quoted":"<msgId-from-webhook>"}'
 ```
 
 Response:
@@ -147,7 +147,7 @@ curl https://bot.example.com/api/sessions -H "x-api-key: your-secret-key"
 {
   "count": 1,
   "sessions": [
-    { "id": "0", "name": "main", "connected": true, "number": "919876543210" }
+    { "id": "0", "name": "main", "connected": true, "number": "91809129235" }
   ]
 }
 ```
@@ -176,8 +176,8 @@ message** (its own and other bots' messages are skipped):
 {
   "session": "0",
   "id": "3EB0XXXX",
-  "from": "919876543210@s.whatsapp.net",
-  "sender": "919876543210@s.whatsapp.net",
+  "from": "918209211924@s.whatsapp.net",
+  "sender": "918209211924@s.whatsapp.net",
   "pushName": "Alice",
   "isGroup": false,
   "timestamp": 1736500000,
