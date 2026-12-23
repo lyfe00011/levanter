@@ -46,20 +46,3 @@ bot(
     await message.send(lang.plugins.setvar.success.format(keyValue, value))
   }
 )
-
-bot(
-  {
-    pattern: 'allvar ?(.*)',
-    desc: lang.plugins.allvar.desc,
-    type: 'vars',
-  },
-  async (message, match) => {
-    const vars = await getVars(message.id)
-    const sortedVars = sortObject(vars)
-    const allVars = Object.entries(sortedVars)
-      .map(([key, value]) => `${key} = ${value}`)
-      .join('\n\n')
-
-    await message.send(allVars)
-  }
-)
